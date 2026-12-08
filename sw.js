@@ -7,8 +7,8 @@ const LEGACY_CACHE_PREFIX =
   SCOPE_KEY === 'baristiq-laboratory' ? 'baristiq-lab-' :
   SCOPE_KEY === 'baristiq' ? 'baristiq-live-' :
   CACHE_PREFIX;
-const CACHE_NAME = `${CACHE_PREFIX}v411`
-const APP_FILES = ['./', './index.html', './bean-import.js?v=411'];
+const CACHE_NAME = `${CACHE_PREFIX}v412`
+const APP_FILES = ['./', './index.html', './bean-import.js?v=412'];
 
 self.addEventListener('install', event => {
   event.waitUntil(
