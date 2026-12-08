@@ -10,6 +10,7 @@
   let importValidation = {state:'uncertain',message:'Noch keine Produktprüfung durchgeführt.'};
   let selectedImageFiles = [];
   let ocrRunning = false;
+  let ocrRunId = 0;
   let lastAnalyzedMethod = 'barcode';
   let analysisMessage = '';
 
@@ -65,6 +66,8 @@
     if (reader) { reader.innerHTML = ''; reader.style.display = 'none'; }
   }
   function closeDialog() {
+    ocrRunId++;
+    ocrRunning = false;
     stopCamera();
     $('#beanImportWarning')?.remove();
     $('#beanImportDialog')?.remove();
@@ -469,22 +472,29 @@
       status('Bitte zuerst Fotos oder Bilddateien hinzufügen.', 'ocr');
       return;
     }
+    const runId = ++ocrRunId;
     ocrRunning = true;
     renderImageSelection();
     status('Lade die lokale OCR-Bibliothek. Die Bilder bleiben auf diesem Gerät …', 'ocr');
     try {
       const Tesseract = await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+      if (runId !== ocrRunId) return;
       let combined = '';
       for (let i = 0; i < files.length; i++) {
+        if (runId !== ocrRunId) return;
         status('Lese Bild ' + (i + 1) + ' von ' + files.length + ' lokal im Browser aus …', 'ocr');
         const result = await Tesseract.recognize(files[i], 'deu+eng', {
           logger: message => {
-            if (message.status === 'recognizing text' && message.progress) status('Texterkennung: Bild ' + (i + 1) + ' von ' + files.length + ' · ' + Math.round(message.progress * 100) + ' %', 'ocr');
+            if (runId === ocrRunId && message.status === 'recognizing text' && message.progress) status('Texterkennung: Bild ' + (i + 1) + ' von ' + files.length + ' · ' + Math.round(message.progress * 100) + ' %', 'ocr');
           }
         });
+        if (runId !== ocrRunId) return;
         combined += (combined ? '\n\n' : '') + (result.data?.text || '');
       }
-      $('#beanImportText').value = combined;
+      if (runId !== ocrRunId) return;
+      const textField = $('#beanImportText');
+      if (!textField) return;
+      textField.value = combined;
       recognized = {};
       analysisMessage = '';
       sourceProductMeta = {};
@@ -498,10 +508,13 @@
       $('#beanImportWarning')?.remove();
       status('Texterkennung abgeschlossen. Bitte den erkannten Text prüfen oder korrigieren und anschließend „Angaben erkennen“ wählen.', 'ocr');
     } catch (error) {
+      if (runId !== ocrRunId) return;
       status('Texterkennung konnte nicht gestartet werden: ' + error.message + '. Prüfe die Internetverbindung und versuche es erneut.', 'ocr');
     } finally {
-      ocrRunning = false;
-      renderImageSelection();
+      if (runId === ocrRunId) {
+        ocrRunning = false;
+        renderImageSelection();
+      }
     }
   }
 
